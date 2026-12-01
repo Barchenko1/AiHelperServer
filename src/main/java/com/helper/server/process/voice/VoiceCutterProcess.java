@@ -2,6 +2,7 @@ package com.helper.server.process.voice;
 
 import com.helper.server.client.IAIClient;
 import com.helper.server.client.gpt.wisper.ITranscribeClient;
+import com.helper.server.client.telegram.ITelegramClient;
 import com.helper.server.template.IJsonTemplateService;
 import com.helper.server.util.UiErrors;
 import com.helper.server.websocket.WSHandler;
@@ -21,18 +22,21 @@ public class VoiceCutterProcess implements IVoiceCutterProcess {
 
     private final ITranscribeClient transcribeClient;
     private final IJsonTemplateService jsonTemplateService;
-    private final IAIClient gptClient;
+    private final IAIClient aiClient;
     private final WSHandler wsHandler;
+    private final ITelegramClient telegramClient;
 
     @Autowired
     public VoiceCutterProcess(ITranscribeClient transcribeClient,
-                              @Qualifier("aiTextClient") IAIClient gptClient,
+                              @Qualifier("aiTextClient") IAIClient aiClient,
                               IJsonTemplateService jsonTemplateService,
-                              WSHandler wsHandler) {
+                              WSHandler wsHandler,
+                              ITelegramClient telegramClient) {
         this.transcribeClient = transcribeClient;
-        this.gptClient = gptClient;
+        this.aiClient = aiClient;
         this.jsonTemplateService = jsonTemplateService;
         this.wsHandler = wsHandler;
+        this.telegramClient = telegramClient;
     }
 
     @Override
@@ -56,8 +60,9 @@ public class VoiceCutterProcess implements IVoiceCutterProcess {
             LOGGER.info("✅ Final Transcript: {}", transcript);
             String jsonPayload = jsonTemplateService.buildJsonTextPayload(transcript, prompt);
             LOGGER.info(jsonPayload);
-            String response = gptClient.sendToAI(jsonPayload);
+            String response = aiClient.sendToAI(jsonPayload);
             wsHandler.broadcastToUser(principal.getName(), response);
+            telegramClient.sendAnswer(response);
         } else {
             LOGGER.info("⚠️ No speech detected.");
             wsHandler.broadcastToUser(principal.getName(), UiErrors.toUiMessage("No speech detected in the recording."));

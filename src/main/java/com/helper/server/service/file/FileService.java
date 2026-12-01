@@ -1,6 +1,7 @@
 package com.helper.server.service.file;
 
 import com.helper.server.client.IAIClient;
+import com.helper.server.client.telegram.ITelegramClient;
 import com.helper.server.service.AbstractService;
 import com.helper.server.template.IJsonTemplateService;
 import com.helper.server.websocket.WSHandler;
@@ -24,10 +25,11 @@ public class FileService extends AbstractService implements IFileService {
     private static final Logger LOGGER = LoggerFactory.getLogger(FileService.class);
 
     @Autowired
-    public FileService(@Qualifier("aiScreenClient") IAIClient gptClient,
+    public FileService(@Qualifier("aiScreenClient") IAIClient aiClient,
                        IJsonTemplateService jsonTemplateService,
-                       WSHandler wsHandler) {
-        super(gptClient, jsonTemplateService, wsHandler);
+                       WSHandler wsHandler,
+                       ITelegramClient telegramClient) {
+        super(aiClient, jsonTemplateService, wsHandler, telegramClient);
     }
 
     @Override
@@ -76,13 +78,14 @@ public class FileService extends AbstractService implements IFileService {
         LOGGER.info("time gets {}", timeDiff2);
 
         long handle3 = System.currentTimeMillis();
-        String response = gptClient.sendToAI(jsonPayload);
+        String response = aiClient.sendToAI(jsonPayload);
         long timeDiff3 = System.currentTimeMillis() - handle3;
         LOGGER.info("time gets {}", timeDiff3);
         long handle4 = System.currentTimeMillis();
         wsHandler.broadcastToUser(principal.getName(), response);
         long timeDiff4 = System.currentTimeMillis() - handle4;
         LOGGER.info("time gets {}", timeDiff4);
+        telegramClient.sendAnswer(response);
     }
 
 }

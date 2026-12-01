@@ -3,6 +3,7 @@ package com.helper.server.process;
 import com.google.gson.JsonParser;
 import com.helper.server.client.IAIClient;
 import com.helper.server.client.gpt.wisper.ITranscribeClient;
+import com.helper.server.client.telegram.ITelegramClient;
 import com.helper.server.entity.ExtensionPayload;
 import com.helper.server.process.extension.ExtensionProcess;
 import com.helper.server.process.screenshot.ScreenshotProcess;
@@ -90,7 +91,8 @@ class ProcessesTest {
     private final ITranscribeClient transcriber = mock(ITranscribeClient.class);
     private final IAIClient ai = mock(IAIClient.class);
     private final IJsonTemplateService templates = mock(IJsonTemplateService.class);
-    private final VoiceCutterProcess voice = new VoiceCutterProcess(transcriber, ai, templates, ws);
+    private final ITelegramClient telegram = mock(ITelegramClient.class);
+    private final VoiceCutterProcess voice = new VoiceCutterProcess(transcriber, ai, templates, ws, telegram);
 
     @Test
     void voiceWithoutFileIsReported() {
@@ -111,6 +113,7 @@ class ProcessesTest {
 
         verify(ws).broadcastToUser("pa", "Processing...");
         verify(ws).broadcastToUser("pa", "\"4\"");
+        verify(telegram).sendAnswer("\"4\"");
     }
 
     @Test
@@ -126,5 +129,6 @@ class ProcessesTest {
         verify(ws, org.mockito.Mockito.times(4)).broadcastToUser(eq("pa"), msg.capture());
         assertThat(JsonParser.parseString(msg.getAllValues().get(1)).getAsString()).contains("No speech detected");
         verify(ai, never()).sendToAI(anyString());
+        verifyNoInteractions(telegram);
     }
 }

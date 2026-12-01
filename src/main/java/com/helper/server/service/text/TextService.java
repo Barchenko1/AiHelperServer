@@ -2,6 +2,7 @@ package com.helper.server.service.text;
 
 import com.helper.server.entity.ExtensionPayload;
 import com.helper.server.client.IAIClient;
+import com.helper.server.client.telegram.ITelegramClient;
 import com.helper.server.service.AbstractService;
 import com.helper.server.template.IJsonTemplateService;
 import com.helper.server.websocket.WSHandler;
@@ -21,10 +22,11 @@ public class TextService extends AbstractService implements ITextService {
     private static final Logger LOGGER = LoggerFactory.getLogger(TextService.class);
 
     @Autowired
-    public TextService(@Qualifier("aiTextClient") IAIClient gptClient,
+    public TextService(@Qualifier("aiTextClient") IAIClient aiClient,
                             IJsonTemplateService jsonTemplateService,
-                            WSHandler wsHandler) {
-        super(gptClient, jsonTemplateService, wsHandler);
+                            WSHandler wsHandler,
+                            ITelegramClient telegramClient) {
+        super(aiClient, jsonTemplateService, wsHandler, telegramClient);
     }
 
     @Override
@@ -37,12 +39,13 @@ public class TextService extends AbstractService implements ITextService {
                 .replace("\"", "\\\"");
         String completePrompt = withLanguage(payload.getPrompt(), payload.getLanguage());
         String jsonPayload = jsonTemplateService.buildJsonTextPayload(sanitizedBody, completePrompt);
-        String response = gptClient.sendToAI(jsonPayload);
+        String response = aiClient.sendToAI(jsonPayload);
         long timeDiff3 = System.currentTimeMillis() - handle3;
         LOGGER.info("time gets response {}", timeDiff3);
         long handle4 = System.currentTimeMillis();
         wsHandler.broadcastToUser(principal.getName(), response);
         long timeDiff4 = System.currentTimeMillis() - handle4;
         LOGGER.info("time gets socket {}", timeDiff4);
+        telegramClient.sendAnswer(response);
     }
 }

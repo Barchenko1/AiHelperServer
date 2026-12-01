@@ -1,6 +1,7 @@
 package com.helper.server.service;
 
 import com.helper.server.client.IAIClient;
+import com.helper.server.client.telegram.ITelegramClient;
 import com.helper.server.entity.ExtensionPayload;
 import com.helper.server.service.file.FileService;
 import com.helper.server.service.text.TextService;
@@ -33,6 +34,7 @@ class ServicesTest {
     private final IAIClient ai = mock(IAIClient.class);
     private final IJsonTemplateService templates = mock(IJsonTemplateService.class);
     private final WSHandler ws = mock(WSHandler.class);
+    private final ITelegramClient telegram = mock(ITelegramClient.class);
 
     @Test
     void textIsSanitizedPromptedAndAnswerBroadcast() {
@@ -40,19 +42,20 @@ class ServicesTest {
         when(ai.sendToAI("{json}")).thenReturn("\"answer\"");
         String longText = "say  \"hi\"\n\tthere " + "x".repeat(60);
 
-        new TextService(ai, templates, ws).sendText(pa, new ExtensionPayload(longText, "Solve", "Java"));
+        new TextService(ai, templates, ws, telegram).sendText(pa, new ExtensionPayload(longText, "Solve", "Java"));
 
         verify(templates).buildJsonTextPayload(
                 "say \\\"hi\\\" there " + "x".repeat(60),
                 "Solve Write a clear and correct solution in Java. (write it)");
         verify(ws).broadcastToUser("pa", "\"answer\"");
+        verify(telegram).sendAnswer("\"answer\"");
     }
 
     @Test
     void languageNoneSendsOnlyThePrompt() {
         when(templates.buildJsonTextPayload(anyString(), anyString())).thenReturn("{json}");
 
-        new TextService(ai, templates, ws).sendText(pa, new ExtensionPayload("code", "Explain this", "None"));
+        new TextService(ai, templates, ws, telegram).sendText(pa, new ExtensionPayload("code", "Explain this", "None"));
 
         verify(templates).buildJsonTextPayload("code", "Explain this");
     }
@@ -62,7 +65,7 @@ class ServicesTest {
         when(templates.buildJsonTextPayload(anyString(), anyString())).thenReturn("{json}");
         when(ai.sendToAI("{json}")).thenReturn("\"ok\"");
 
-        new TextService(ai, templates, ws).sendText(pa, new ExtensionPayload("short", "p", "go"));
+        new TextService(ai, templates, ws, telegram).sendText(pa, new ExtensionPayload("short", "p", "go"));
 
         verify(ws).broadcastToUser("pa", "\"ok\"");
     }
@@ -73,10 +76,11 @@ class ServicesTest {
         when(ai.sendToAI("{json}")).thenReturn("\"seen\"");
         byte[] bytes = {1, 2, 3};
 
-        new FileService(ai, templates, ws).sendFile(pa, new MockMultipartFile("file", bytes), "what");
+        new FileService(ai, templates, ws, telegram).sendFile(pa, new MockMultipartFile("file", bytes), "what");
 
         verify(templates).buildJsonFilePayload(List.of(Base64.getEncoder().encodeToString(bytes)), "what");
         verify(ws).broadcastToUser("pa", "\"seen\"");
+        verify(telegram).sendAnswer("\"seen\"");
     }
 
     @Test
@@ -84,7 +88,7 @@ class ServicesTest {
         MultipartFile broken = mock(MultipartFile.class);
         when(broken.getBytes()).thenThrow(new IOException("disk"));
 
-        assertThatThrownBy(() -> new FileService(ai, templates, ws).sendFile(pa, broken, "p"))
+        assertThatThrownBy(() -> new FileService(ai, templates, ws, telegram).sendFile(pa, broken, "p"))
                 .isInstanceOf(RuntimeException.class).hasRootCauseMessage("disk");
     }
 
@@ -100,7 +104,7 @@ class ServicesTest {
         files.add(new MockMultipartFile("files", "c.png", "image/png", new byte[0]));
         files.add(null);
 
-        new FileService(ai, templates, ws).sendFiles(pa, files, "p");
+        new FileService(ai, templates, ws, telegram).sendFiles(pa, files, "p");
 
         verify(templates).buildJsonFilePayload(List.of("data:image/png;base64," + b64, b64), "p");
         verify(ws).broadcastToUser("pa", "\"seen\"");
@@ -108,9 +112,9 @@ class ServicesTest {
 
     @Test
     void onlyEmptyFilesSendNothing() {
-        new FileService(ai, templates, ws).sendFiles(pa, List.of(new MockMultipartFile("files", new byte[0])), "p");
+        new FileService(ai, templates, ws, telegram).sendFiles(pa, List.of(new MockMultipartFile("files", new byte[0])), "p");
 
-        verifyNoInteractions(ai, ws);
+        verifyNoInteractions(ai, ws, telegram);
     }
 
     @Test
@@ -120,7 +124,7 @@ class ServicesTest {
         when(broken.getContentType()).thenReturn("image/png");
         when(broken.getBytes()).thenThrow(new IOException("disk"));
 
-        assertThatThrownBy(() -> new FileService(ai, templates, ws).sendFiles(pa, List.of(broken), "p"))
+        assertThatThrownBy(() -> new FileService(ai, templates, ws, telegram).sendFiles(pa, List.of(broken), "p"))
                 .isInstanceOf(RuntimeException.class).hasRootCauseMessage("disk");
     }
 

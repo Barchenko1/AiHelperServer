@@ -30,3 +30,7 @@ model is `claudeModelVersion`. Voice still needs `GPT_API_KEY` for Whisper trans
 
 Set `ai.provider=claude` (or `-Dai.provider=claude`) and pass `-DANTHROPIC_API_KEY=...`; model is `claudeModelVersion`.
 Voice still needs `GPT_API_KEY` for Whisper transcription.
+# Telegram
+
+Every AI answer can also be posted to a Telegram channel or chat: set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`.
+How to create the bot and find the chat id: [TELEGRAM.md](TELEGRAM.md).
