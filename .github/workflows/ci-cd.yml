@@ -71,6 +71,8 @@ jobs:
           Environment=APP_NOOP_SECRET=${{ secrets.APP_NOOP_SECRET }}
           Environment=GPT_API_KEY=${{ secrets.GPT_API_KEY }}
           Environment=ANTHROPIC_API_KEY=${{ secrets.ANTHROPIC_API_KEY }}
+          Environment=TELEGRAM_BOT_TOKEN=${{ secrets.TELEGRAM_BOT_TOKEN }}
+          Environment=TELEGRAM_CHAT_ID=${{ secrets.TELEGRAM_CHAT_ID }}
           Environment=SPRING_PROFILES_ACTIVE=prod
           Environment=APP_BASE_PATH=${{ vars.APP_BASE_PATH }}
           EOF
