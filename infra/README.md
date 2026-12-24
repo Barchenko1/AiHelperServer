@@ -102,6 +102,8 @@ In each repo on github.com: **Settings → Secrets and variables → Actions**.
 | Secrets | `APP_NOOP_SECRET` | password suffix for the users in `SecurityConfig` |
 | Secrets | `GPT_API_KEY` | OpenAI key |
 | Secrets | `ANTHROPIC_API_KEY` | Anthropic key |
+| Secrets | `TELEGRAM_BOT_TOKEN` | optional - bot token, see `TELEGRAM.md` |
+| Secrets | `TELEGRAM_CHAT_ID` | optional - chat/channel id, see `TELEGRAM.md` |
 | Variables | `APP_BASE_PATH` | `/aihelper` |
 
 **`Barchenko1/AiHelperUI`**
